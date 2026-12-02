@@ -1,0 +1,761 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{248,248,248}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.94,0.16,0.16}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\BuiltInTok}[1]{#1}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.64,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\ImportTok}[1]{#1}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.00,0.00,0.00}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  pdftitle={ST5001 Assignment 4 2026: Analysing an A/B Experiment},
+  pdfauthor={Geovanny Hernandez Gutierrez - Student ID: 26293856},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{ST5001 Assignment 4 2026: Analysing an A/B Experiment}
+\author{Geovanny Hernandez Gutierrez - Student ID: 26293856}
+\date{2026-11-28}
+
+\begin{document}
+\maketitle
+
+{
+\setcounter{tocdepth}{2}
+\tableofcontents
+}
+\subsection{Question of interest}\label{question-of-interest}
+
+A company is interested in investigating whether adding a new variant to
+a particular website will improve i) the visit-through time and ii) the
+proportion of query items resolved, compared with the current website. A
+sample of 300 customers were directed to either the current or the new
+variant of the website, and their visit-through time and whether or not
+their query was resolved were recorded.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Role
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Variable
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Response 1 & \texttt{Time} & Visit-through time (seconds) \\
+Response 2 & \texttt{Resolved} & Query resolved (Yes / No) \\
+Between-subject factor & \texttt{Variant} & A = current website, B =
+website with the new variant \\
+\end{longtable}
+}
+
+The data are used to estimate the probability that:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  a random customer will have a visit-through time on the new site of
+  less than 3 minutes;
+\item
+  at least 70\% of queries on the new site will be resolved in a day,
+  assuming 55 customers visit the site in a day.
+\end{enumerate}
+
+A formal analysis is then used to decide whether the new site is better
+than the current site in terms of (average) visit-through time and the
+proportion of queries resolved.
+
+\subsection{Data}\label{data}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{ab\_test }\OtherTok{\textless{}{-}} \FunctionTok{read.csv}\NormalTok{(}\StringTok{"ab\_test.csv"}\NormalTok{)}
+\FunctionTok{glimpse}\NormalTok{(ab\_test)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## Rows: 300
+## Columns: 3
+## $ Variant  <chr> "B", "B", "B", "B", "B", "B", "B", "B", "B", "B", "B", "B", "~
+## $ Time     <dbl> 226.3488, 231.9260, 195.0814, 179.5926, 227.2649, 118.1920, 2~
+## $ Resolved <chr> "No", "Yes", "Yes", "No", "Yes", "No", "No", "No", "Yes", "Ye~
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{head}\NormalTok{(ab\_test)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##   Variant     Time Resolved
+## 1       B 226.3488       No
+## 2       B 231.9260      Yes
+## 3       B 195.0814      Yes
+## 4       B 179.5926       No
+## 5       B 227.2649      Yes
+## 6       B 118.1920       No
+\end{verbatim}
+
+\subsection{1. Design used}\label{design-used}
+
+The design used is an A/B test, a type of experiment with two groups
+that is used to establish whether there is a difference between them.
+Here, customers were directed to either the current website (A) or the
+new variant (B), and their visit-through time and whether or not their
+query was resolved were recorded. Design A acts as the control group. It
+is a between-subjects design: each customer is assumed to have used only
+one of the two sites, so the two groups (150 customers each) are
+independent. There are two response variables: one continuous (Time) and
+one binary (Resolved).
+
+\subsection{2. Concerns with the design}\label{concerns-with-the-design}
+
+The description leaves out several details about how the experiment was
+run. The first is how customers were sent to site A or B. If this was
+not random, the two groups could differ by type of customer, time of day
+or device. Both sites should also have been tested in the same period,
+otherwise the day of the week or the season could affect the results. A
+customer who visited more than once could have seen both sites, so the
+observations would not be independent. Customers may also behave
+differently with a new design at first, so the short-term results may
+not last.
+
+It is also unclear how a query is marked as ``Resolved'', whether the
+visit-through time stops when the query is resolved, and whether the
+queries were similar in difficulty on both sites. Finally, 300 customers
+from one period may not represent all the users of the website.
+
+\subsection{3. Numerical and graphical
+summaries}\label{numerical-and-graphical-summaries}
+
+\subsubsection{Numerical summaries}\label{numerical-summaries}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visit{-}through time by variant}
+\NormalTok{ab\_test }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(Variant) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{summarise}\NormalTok{(}\AttributeTok{N      =} \FunctionTok{n}\NormalTok{(),}
+            \AttributeTok{mean   =} \FunctionTok{mean}\NormalTok{(Time),}
+            \AttributeTok{sd     =} \FunctionTok{sd}\NormalTok{(Time),}
+            \AttributeTok{median =} \FunctionTok{median}\NormalTok{(Time),}
+            \AttributeTok{min    =} \FunctionTok{min}\NormalTok{(Time),}
+            \AttributeTok{max    =} \FunctionTok{max}\NormalTok{(Time),}
+            \AttributeTok{IQR    =} \FunctionTok{IQR}\NormalTok{(Time))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## # A tibble: 2 x 8
+##   Variant     N  mean    sd median   min   max   IQR
+##   <chr>   <int> <dbl> <dbl>  <dbl> <dbl> <dbl> <dbl>
+## 1 A         150  290.  36.7   291. 198.   400.  49.3
+## 2 B         150  207.  50.4   212.  92.9  320.  69.3
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Resolved: counts and proportions within each variant}
+\FunctionTok{table}\NormalTok{(ab\_test}\SpecialCharTok{$}\NormalTok{Variant, ab\_test}\SpecialCharTok{$}\NormalTok{Resolved)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##    
+##     No Yes
+##   A 76  74
+##   B 60  90
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{prop.table}\NormalTok{(}\FunctionTok{table}\NormalTok{(ab\_test}\SpecialCharTok{$}\NormalTok{Variant, ab\_test}\SpecialCharTok{$}\NormalTok{Resolved), }\AttributeTok{margin =} \DecValTok{1}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##    
+##            No       Yes
+##   A 0.5066667 0.4933333
+##   B 0.4000000 0.6000000
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{table1}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{ Resolved }\SpecialCharTok{|}\NormalTok{ Variant, }\AttributeTok{data =}\NormalTok{ ab\_test)}
+\end{Highlighting}
+\end{Shaded}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+& A & B & Overall \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+& (N=150) & (N=150) & (N=300) \\
+Resolved & & & \\
+No & 76 (50.7\%) & 60 (40.0\%) & 136 (45.3\%) \\
+Yes & 74 (49.3\%) & 90 (60.0\%) & 164 (54.7\%) \\
+\end{longtable}
+}
+
+\subsubsection{Graphical summaries}\label{graphical-summaries}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{ab\_test }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{ggplot}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ Time, }\AttributeTok{y =}\NormalTok{ Variant, }\AttributeTok{fill =}\NormalTok{ Variant)) }\SpecialCharTok{+}
+  \FunctionTok{stat\_boxplot}\NormalTok{(}\AttributeTok{geom =} \StringTok{"errorbar"}\NormalTok{, }\AttributeTok{width =} \FloatTok{0.25}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_boxplot}\NormalTok{(}\AttributeTok{alpha =} \FloatTok{0.7}\NormalTok{, }\AttributeTok{width =} \FloatTok{0.5}\NormalTok{, }\AttributeTok{outlier.shape =} \ConstantTok{NA}\NormalTok{) }\SpecialCharTok{+}          \CommentTok{\# coloured boxes}
+  \FunctionTok{geom\_jitter}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{colour =}\NormalTok{ Variant), }\AttributeTok{height =} \FloatTok{0.12}\NormalTok{, }\AttributeTok{size =} \FloatTok{1.2}\NormalTok{,}
+              \AttributeTok{alpha =} \FloatTok{0.4}\NormalTok{, }\AttributeTok{show.legend =} \ConstantTok{FALSE}\NormalTok{) }\SpecialCharTok{+}                        \CommentTok{\# each customer}
+  \FunctionTok{stat\_summary}\NormalTok{(}\AttributeTok{fun =}\NormalTok{ mean, }\AttributeTok{geom =} \StringTok{"point"}\NormalTok{, }\AttributeTok{shape =} \DecValTok{23}\NormalTok{, }\AttributeTok{size =} \DecValTok{3}\NormalTok{,}
+               \AttributeTok{fill =} \StringTok{"white"}\NormalTok{, }\AttributeTok{colour =} \StringTok{"black"}\NormalTok{) }\SpecialCharTok{+}                       \CommentTok{\# mean (diamond)}
+  \FunctionTok{scale\_fill\_manual}\NormalTok{(}\AttributeTok{values =} \FunctionTok{c}\NormalTok{(}\AttributeTok{A =} \StringTok{"\#1f77b4"}\NormalTok{, }\AttributeTok{B =} \StringTok{"\#ff7f0e"}\NormalTok{)) }\SpecialCharTok{+}
+  \FunctionTok{scale\_colour\_manual}\NormalTok{(}\AttributeTok{values =} \FunctionTok{c}\NormalTok{(}\AttributeTok{A =} \StringTok{"\#1f77b4"}\NormalTok{, }\AttributeTok{B =} \StringTok{"\#ff7f0e"}\NormalTok{)) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Visit{-}through time by website variant"}\NormalTok{,}
+       \AttributeTok{subtitle =} \StringTok{"Boxes show median and IQR; diamonds show the mean"}\NormalTok{,}
+       \AttributeTok{x =} \StringTok{"Visit{-}through time (seconds)"}\NormalTok{, }\AttributeTok{y =} \StringTok{"Website variant"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme\_minimal}\NormalTok{(}\AttributeTok{base\_size =} \DecValTok{13}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme}\NormalTok{(}\AttributeTok{legend.position =} \StringTok{"none"}\NormalTok{, }\AttributeTok{plot.title =} \FunctionTok{element\_text}\NormalTok{(}\AttributeTok{face =} \StringTok{"bold"}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ST5001_Assignment_4_26293856_files/figure-latex/boxplot-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{ab\_test }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{ggplot}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ Time, }\AttributeTok{y =}\NormalTok{ Variant, }\AttributeTok{fill =} \FunctionTok{after\_stat}\NormalTok{(x))) }\SpecialCharTok{+}
+  \FunctionTok{geom\_density\_ridges\_gradient}\NormalTok{(}\AttributeTok{jittered\_points =} \ConstantTok{TRUE}\NormalTok{, }\AttributeTok{position =} \StringTok{"raincloud"}\NormalTok{,}
+                               \AttributeTok{alpha =} \FloatTok{0.7}\NormalTok{, }\AttributeTok{scale =} \FloatTok{0.9}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{scale\_fill\_viridis}\NormalTok{(}\AttributeTok{name =} \StringTok{"Time (sec)"}\NormalTok{, }\AttributeTok{option =} \StringTok{"E"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Distribution of visit{-}through time by website variant"}\NormalTok{,}
+       \AttributeTok{x =} \StringTok{"Visit{-}through time (seconds)"}\NormalTok{, }\AttributeTok{y =} \StringTok{"Website variant"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ST5001_Assignment_4_26293856_files/figure-latex/density-ridges-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{ab\_test }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{ggplot}\NormalTok{() }\SpecialCharTok{+}
+  \FunctionTok{geom\_bar}\NormalTok{(}\FunctionTok{aes}\NormalTok{(Variant, }\AttributeTok{fill =}\NormalTok{ Resolved), }\AttributeTok{position =} \StringTok{"fill"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Query resolution rate by website variant"}\NormalTok{,}
+       \AttributeTok{x =} \StringTok{"Website variant"}\NormalTok{, }\AttributeTok{y =} \StringTok{"Proportion of visits"}\NormalTok{, }\AttributeTok{fill =} \StringTok{"Query resolved"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{scale\_y\_continuous}\NormalTok{(}\AttributeTok{labels =}\NormalTok{ scales}\SpecialCharTok{::}\NormalTok{percent) }\SpecialCharTok{+}
+  \FunctionTok{scale\_fill\_manual}\NormalTok{(}\AttributeTok{values =} \FunctionTok{c}\NormalTok{(}\AttributeTok{No =} \StringTok{"grey75"}\NormalTok{, }\AttributeTok{Yes =} \StringTok{"\#2ca02c"}\NormalTok{)) }\SpecialCharTok{+}
+  \FunctionTok{theme\_minimal}\NormalTok{(}\AttributeTok{base\_size =} \DecValTok{13}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ST5001_Assignment_4_26293856_files/figure-latex/resolved-bar-1.pdf}}
+
+\subsubsection{Interpretation}\label{interpretation}
+
+Based on the summary table and the boxplot, design B is about 83 seconds
+faster on average (mean 207.2 s vs 290.1 s; median 212.0 s vs 291.0 s),
+and the two boxes do not overlap: three quarters of design B customers
+were faster than about 239 seconds, while three quarters of design A
+customers took longer than about 266 seconds. Design B is also more
+spread out than design A (sd 50.4 s vs 36.7 s), so the times on the new
+site vary more between customers. Design B has no outliers, while design
+A has a couple of unusually slow visits (around 390 and 400 seconds).
+
+The density plot shows a tall, narrow peak for design A close to 290
+seconds, while design B has a lower and wider peak around 220-230
+seconds. Design A is fairly symmetric, with a short tail to the right.
+Design B is roughly symmetric but flatter, with a wide range of fast
+visits on the left side. Before any formal test, these plots suggest
+that the new site reduces the visit-through time.
+
+With respect to the query resolution rate, design B (new site) shows a
+better resolution rate: 60\% compared with about 49\% for design A, a
+difference of about 11 percentage points.
+
+\subsection{Probability estimates}\label{probability-estimates}
+
+\subsubsection{Probability 1: visit-through time on the new site of less
+than 3
+minutes}\label{probability-1-visit-through-time-on-the-new-site-of-less-than-3-minutes}
+
+Three minutes is 180 seconds, so the question becomes: what is the
+probability that a customer using the new website (design B) takes less
+than 180 seconds? The normal distribution is used, so its suitability
+for design B is checked first.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{B\_df }\OtherTok{\textless{}{-}}\NormalTok{ ab\_test }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{filter}\NormalTok{(Variant }\SpecialCharTok{==} \StringTok{"B"}\NormalTok{)}
+
+\CommentTok{\# Histogram with fitted normal curve}
+\FunctionTok{ggplot}\NormalTok{(B\_df, }\FunctionTok{aes}\NormalTok{(Time)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_histogram}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{y =} \FunctionTok{after\_stat}\NormalTok{(density)), }\AttributeTok{bins =} \DecValTok{20}\NormalTok{,}
+                 \AttributeTok{fill =} \StringTok{"\#ff7f0e"}\NormalTok{, }\AttributeTok{colour =} \StringTok{"white"}\NormalTok{, }\AttributeTok{alpha =} \FloatTok{0.8}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{stat\_function}\NormalTok{(}\AttributeTok{fun =}\NormalTok{ dnorm,}
+                \AttributeTok{args =} \FunctionTok{list}\NormalTok{(}\AttributeTok{mean =} \FunctionTok{mean}\NormalTok{(B\_df}\SpecialCharTok{$}\NormalTok{Time), }\AttributeTok{sd =} \FunctionTok{sd}\NormalTok{(B\_df}\SpecialCharTok{$}\NormalTok{Time)),}
+                \AttributeTok{linewidth =} \DecValTok{1}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Design B: visit{-}through time with fitted normal curve"}\NormalTok{,}
+       \AttributeTok{x =} \StringTok{"Visit{-}through time (seconds)"}\NormalTok{, }\AttributeTok{y =} \StringTok{"Density"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme\_minimal}\NormalTok{(}\AttributeTok{base\_size =} \DecValTok{13}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ST5001_Assignment_4_26293856_files/figure-latex/normal-check-B-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Optional: normal Q{-}Q plot (points close to the line support normality)}
+\FunctionTok{ggplot}\NormalTok{(B\_df, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{sample =}\NormalTok{ Time)) }\SpecialCharTok{+}
+  \FunctionTok{stat\_qq}\NormalTok{(}\AttributeTok{colour =} \StringTok{"\#ff7f0e"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{stat\_qq\_line}\NormalTok{() }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Normal Q{-}Q plot: Design B"}\NormalTok{,}
+       \AttributeTok{x =} \StringTok{"Theoretical quantiles"}\NormalTok{, }\AttributeTok{y =} \StringTok{"Sample quantiles"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme\_minimal}\NormalTok{(}\AttributeTok{base\_size =} \DecValTok{13}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ST5001_Assignment_4_26293856_files/figure-latex/normal-check-B-2.pdf}}
+
+The histogram is approximately symmetric, although the Q-Q plot departs
+slightly from the line at both ends. The normal distribution is
+therefore a reasonable approximation for the visit-through time on the
+new site, and it is used to estimate the probability of a visit shorter
+than 180 seconds.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{time\_B }\OtherTok{\textless{}{-}}\NormalTok{ B\_df}\SpecialCharTok{$}\NormalTok{Time}
+\NormalTok{mean\_B }\OtherTok{\textless{}{-}} \FunctionTok{mean}\NormalTok{(time\_B)}
+\NormalTok{sd\_B   }\OtherTok{\textless{}{-}} \FunctionTok{sd}\NormalTok{(time\_B)}
+\NormalTok{mean\_B}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 207.1608
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{sd\_B}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 50.44869
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Model{-}based estimate: normal distribution}
+\FunctionTok{pnorm}\NormalTok{(}\DecValTok{180}\NormalTok{, }\AttributeTok{mean =}\NormalTok{ mean\_B, }\AttributeTok{sd =}\NormalTok{ sd\_B)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0.2951555
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Observed proportion of design B customers under 180 seconds (for comparison)}
+\FunctionTok{mean}\NormalTok{(time\_B }\SpecialCharTok{\textless{}} \DecValTok{180}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0.3266667
+\end{verbatim}
+
+Based on the normal model, the probability that a random customer on the
+new site completes the visit in less than 3 minutes is about 29.5\%.
+This is slightly less than the observed proportion in the sample
+(32.7\%), a gap of about 3.2 percentage points. The two estimates are
+close, which supports the use of the normal approximation. The small gap
+is consistent with the histogram, where there are slightly more fast
+visits than the normal curve predicts.
+
+\subsubsection{Probability 2: at least 70\% of 55 daily queries resolved
+on the new
+site}\label{probability-2-at-least-70-of-55-daily-queries-resolved-on-the-new-site}
+
+70\% of 55 customers is 0.70 × 55 = 38.5. The number of customers must
+be a whole number, so ``at least 70\%'' means at least 39 customers. The
+number of resolved queries in a day, X, is modelled as Binomial(n = 55,
+p), assuming customers are independent and each has the same probability
+p of having their query resolved. p is estimated by the observed
+proportion of resolved queries for design B.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{resolved\_B }\OtherTok{\textless{}{-}}\NormalTok{ ab\_test}\SpecialCharTok{$}\NormalTok{Resolved[ab\_test}\SpecialCharTok{$}\NormalTok{Variant }\SpecialCharTok{==} \StringTok{"B"}\NormalTok{]}
+
+\CommentTok{\# Estimated probability of success (query resolved) for design B}
+\NormalTok{p\_hat }\OtherTok{\textless{}{-}} \FunctionTok{mean}\NormalTok{(resolved\_B }\SpecialCharTok{==} \StringTok{"Yes"}\NormalTok{)}
+\NormalTok{p\_hat}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0.6
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# P(X \textgreater{}= 39) = 1 {-} P(X \textless{}= 38)}
+\DecValTok{1} \SpecialCharTok{{-}} \FunctionTok{pbinom}\NormalTok{(}\DecValTok{38}\NormalTok{, }\AttributeTok{size =} \DecValTok{55}\NormalTok{, }\AttributeTok{prob =}\NormalTok{ p\_hat)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0.06306291
+\end{verbatim}
+
+There is approximately a 6\% chance that at least 70\% (39 or more) of
+the 55 customers resolve their query in a day. This is unlikely: with an
+estimated probability of success of 60\%, we would expect about 33
+resolved queries (0.60 × 55), well below 39.
+
+\subsection{4. Formal analysis}\label{formal-analysis}
+
+\subsubsection{Visit-through time}\label{visit-through-time}
+
+The hypotheses are:
+
+\begin{itemize}
+\tightlist
+\item
+  H\textsubscript{0}: μ\textsubscript{B} = μ\textsubscript{A} (the mean
+  visit-through time is the same for both designs)
+\item
+  H\textsubscript{1}: μ\textsubscript{B} \textless{} μ\textsubscript{A}
+  (design B has a lower mean visit-through time)
+\end{itemize}
+
+The alternative hypothesis is one-sided because the company wants to
+know if design B (new site) has a significantly lower visit-through time
+than design A (current site).
+
+Welch's two-sample t-test is used because it compares the means of two
+independent groups without assuming equal variances; the boxplot shows
+that B is more spread out than A. With 150 customers per group, the
+t-test is also robust to mild departures from normality. R computes the
+difference A − B (alphabetical order), so H\textsubscript{1}:
+μ\textsubscript{B} \textless{} μ\textsubscript{A} is tested as A − B
+\textgreater{} 0 (\texttt{alternative\ =\ "greater"}).
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{t.test}\NormalTok{(Time }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Variant, }\AttributeTok{alternative =} \StringTok{"greater"}\NormalTok{, }\AttributeTok{data =}\NormalTok{ ab\_test)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  Welch Two Sample t-test
+## 
+## data:  Time by Variant
+## t = 16.286, df = 272.34, p-value < 2.2e-16
+## alternative hypothesis: true difference in means between group A and group B is greater than 0
+## 95 percent confidence interval:
+##  74.57648      Inf
+## sample estimates:
+## mean in group A mean in group B 
+##        290.1473        207.1608
+\end{verbatim}
+
+We reject H\textsubscript{0} at the 5\% level, as p-value \textless{}
+0.001. There is strong evidence in favour of H\textsubscript{1}:
+customers who visit the new website (B) have a lower mean visit-through
+time than those on design A. The difference in sample means is 82.99
+seconds in favour of B. The one-sided 95\% confidence interval for A − B
+is 74.6 seconds to infinity: we are 95\% confident that B is, on
+average, at least about 75 seconds faster.
+
+A two-sided 95\% confidence interval gives a range for the size of the
+difference:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{t.test}\NormalTok{(Time }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Variant, }\AttributeTok{conf.level =} \FloatTok{0.95}\NormalTok{, }\AttributeTok{data =}\NormalTok{ ab\_test)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  Welch Two Sample t-test
+## 
+## data:  Time by Variant
+## t = 16.286, df = 272.34, p-value < 2.2e-16
+## alternative hypothesis: true difference in means between group A and group B is not equal to 0
+## 95 percent confidence interval:
+##  72.95486 93.01806
+## sample estimates:
+## mean in group A mean in group B 
+##        290.1473        207.1608
+\end{verbatim}
+
+We are 95\% confident that the true difference in mean visit-through
+time (A − B) lies between 72.95 and 93.02 seconds. The whole interval is
+positive, which means that design A is slower: on average, the new site
+saves customers between about 73 and 93 seconds (roughly 1.2 to 1.6
+minutes) per visit.
+
+\subsubsection{Resolved}\label{resolved}
+
+The hypotheses are:
+
+\begin{itemize}
+\tightlist
+\item
+  H\textsubscript{0}: p\textsubscript{B} = p\textsubscript{A} (no
+  difference in the resolution rate between designs)
+\item
+  H\textsubscript{1}: p\textsubscript{B} ≠ p\textsubscript{A} (the
+  resolution rates differ)
+\end{itemize}
+
+A two-sided alternative is used for the resolution rate, because the
+company would also want to know if the new site makes the resolution
+rate worse.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Number of resolved queries and sample size in each group (B first, so the CI is for B {-} A)}
+\NormalTok{successes }\OtherTok{\textless{}{-}} \FunctionTok{c}\NormalTok{(}
+  \FunctionTok{sum}\NormalTok{(ab\_test}\SpecialCharTok{$}\NormalTok{Resolved[ab\_test}\SpecialCharTok{$}\NormalTok{Variant }\SpecialCharTok{==} \StringTok{"B"}\NormalTok{] }\SpecialCharTok{==} \StringTok{"Yes"}\NormalTok{),}
+  \FunctionTok{sum}\NormalTok{(ab\_test}\SpecialCharTok{$}\NormalTok{Resolved[ab\_test}\SpecialCharTok{$}\NormalTok{Variant }\SpecialCharTok{==} \StringTok{"A"}\NormalTok{] }\SpecialCharTok{==} \StringTok{"Yes"}\NormalTok{)}
+\NormalTok{)}
+
+\NormalTok{group\_sizes }\OtherTok{\textless{}{-}} \FunctionTok{c}\NormalTok{(}
+  \FunctionTok{sum}\NormalTok{(ab\_test}\SpecialCharTok{$}\NormalTok{Variant }\SpecialCharTok{==} \StringTok{"B"}\NormalTok{),}
+  \FunctionTok{sum}\NormalTok{(ab\_test}\SpecialCharTok{$}\NormalTok{Variant }\SpecialCharTok{==} \StringTok{"A"}\NormalTok{)}
+\NormalTok{)}
+
+\NormalTok{successes}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 90 74
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{group\_sizes}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 150 150
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Two{-}proportion test}
+\FunctionTok{prop.test}\NormalTok{(}\AttributeTok{x =}\NormalTok{ successes, }\AttributeTok{n =}\NormalTok{ group\_sizes, }\AttributeTok{conf.level =} \FloatTok{0.95}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  2-sample test for equality of proportions with continuity correction
+## 
+## data:  successes out of group_sizes
+## X-squared = 3.0264, df = 1, p-value = 0.08192
+## alternative hypothesis: two.sided
+## 95 percent confidence interval:
+##  -0.01201619  0.22534953
+## sample estimates:
+##    prop 1    prop 2 
+## 0.6000000 0.4933333
+\end{verbatim}
+
+In the sample, 60.0\% of design B customers resolved their query
+compared with 49.3\% for design A, a difference of 10.7 percentage
+points in favour of B. The 60\% is the same p̂ = 0.60 used in the
+binomial calculation above. However, because the p-value (0.082) exceeds
+0.05 and the two-sided 95\% confidence interval for p\textsubscript{B} −
+p\textsubscript{A} (−0.012 to 0.225) includes zero, we do not reject
+H\textsubscript{0} at the 5\% significance level. Although the interval
+is mostly positive and suggests a slight advantage for B, there isn't
+enough evidence here to confirm a real difference.
+
+\subsection{5. 95\%/95\% tolerance interval for visit-through
+time}\label{tolerance-interval-for-visit-through-time}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Design B (new website); the interval assumes normality (see the histogram above)}
+\NormalTok{ab\_test }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{filter}\NormalTok{(Variant }\SpecialCharTok{==} \StringTok{"B"}\NormalTok{) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{pull}\NormalTok{(Time) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{normtol.int}\NormalTok{(}\AttributeTok{alpha =} \FloatTok{0.05}\NormalTok{, }\AttributeTok{P =} \FloatTok{0.95}\NormalTok{, }\AttributeTok{side =} \DecValTok{2}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##   alpha    P    x.bar 2-sided.lower 2-sided.upper
+## 1  0.05 0.95 207.1608      97.39847      316.9232
+\end{verbatim}
+
+We are 95\% confident that at least 95\% of the customers using the new
+site (design B) have a visit-through time between about 97.4 and 316.9
+seconds (roughly 1.6 to 5.3 minutes).
+
+This interval is different from a confidence interval for the mean: it
+describes the times of individual customers, not the average time, so it
+is much wider. The calculation assumes that the visit-through times
+follow a normal distribution, which is reasonable based on the histogram
+and the Q-Q plot.
+
+\subsection{6. Conclusion: should the change be
+made?}\label{conclusion-should-the-change-be-made}
+
+From these results, the change to the new website (design B) should be
+made.
+
+The main reason is the visit-through time: customers on the new site are
+about 83 seconds faster on average (p-value \textless{} 0.001), and we
+are 95\% confident that the true difference is between about 73 and 93
+seconds. This is a substantial reduction in average visit time. For the
+resolution rate, design B resolved 60\% of the queries compared with
+49.3\% for design A. This is a small improvement in favour of B, but it
+is not statistically significant at the 5\% level (p-value = 0.082), so
+it is not confirmed yet. At the same time, there is nothing in the data
+to suggest that B lowers the resolution rate.
+
+The probability estimates show what to expect from the new site: about
+30\% of customers would complete their visit in less than 3 minutes, and
+it is unlikely (about 6\%) that at least 70\% of the 55 daily queries
+would be resolved.
+
+Some of the design concerns should also be considered: it is not clear
+if customers were allocated at random, if both sites were tested during
+the same period, or how a query is marked as resolved. For this reason,
+I recommend making the change and continuing to monitor both the
+visit-through time and the resolution rate afterwards, collecting more
+data to confirm whether the improvement in the resolution rate is real.
+
+\end{document}

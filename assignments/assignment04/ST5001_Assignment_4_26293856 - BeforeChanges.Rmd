@@ -1,0 +1,289 @@
+---
+title: "ST5001 Assignment 4 2026: Analysing an A/B Experiment"
+author: "Geovanny Hernandez Gutierrez - Student ID: 26293856"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.width = 8, fig.height = 4.5)
+
+# Packages needed
+library(ggridges)
+library(viridis)
+library(ggpubr)
+library(infer)
+library(table1)
+library(tolerance)
+library(tidyverse)
+theme_set(theme_bw())
+```
+
+## Question of interest
+
+A company is interested in investigating whether adding a new variant to a particular website will improve i) the visit-through time and ii) the proportion of query items resolved, compared with the current website. A sample of 300 customers were directed to either the current or the new variant of the website, and their visit-through time and whether or not their query was resolved were recorded.
+
+| Role | Variable | Description |
+|---|---|---|
+| Response 1 | `Time` | Visit-through time (seconds) |
+| Response 2 | `Resolved` | Query resolved (Yes / No) |
+| Between-subject factor | `Variant` | A = current website, B = website with the new variant |
+
+The data are used to estimate the probability that:
+
+1. a random customer will have a visit-through time on the new site of less than 3 minutes;
+2. at least 70% of queries on the new site will be resolved in a day, assuming 55 customers visit the site in a day.
+
+A formal analysis is then used to decide whether the new site is better than the current site in terms of (average) visit-through time and the proportion of queries resolved.
+
+## Data
+
+```{r import}
+ab_test <- read.csv("ab_test.csv")
+glimpse(ab_test)
+head(ab_test)
+```
+
+## 1. Design used
+
+The design used is an A/B test, a type of experiment with two groups that is used to establish whether there is a difference between them. Here, customers were directed to either the current website (A) or the new variant (B), and their visit-through time and whether or not their query was resolved were recorded. Design A acts as the control group. It is a between-subjects design: each customer is assumed to have used only one of the two sites, so the two groups (150 customers each) are independent. There are two response variables: one continuous (Time) and one binary (Resolved).
+
+
+## 2. Concerns with the design
+
+Some important aspects of the design are not mentioned in the description, and it would be useful to know more about them. The following points are considered relevant:
+
+- **Allocation:** the description says that customers were "directed" to site A or B, but not how. We can assume a random allocation; however, if it was not random, the groups could differ by type of customer, time of day or device.
+- **Timing:** were both sites tested during the same period of time? If not, the day of the week or the season could affect the results.
+- **Independence:** the same customer could visit more than once and be directed to different sites, so the observations would not be independent.
+- **Measurement:** how is a query marked as "Resolved", and does the visit-through time stop when the query is resolved? It is also not clear if the complexity of the queries was similar on both sites.
+- **Novelty effect:** customers may behave differently with a new design at first, so the short-term results may not last.
+- **Generalisability:** 300 customers from one period may not represent all the users of the website.
+
+
+## 3. Numerical and graphical summaries
+
+### Numerical summaries
+
+```{r summaries}
+# Visit-through time by variant
+ab_test %>%
+  group_by(Variant) %>%
+  summarise(N      = n(),
+            mean   = mean(Time),
+            sd     = sd(Time),
+            median = median(Time),
+            min    = min(Time),
+            max    = max(Time),
+            IQR    = IQR(Time))
+
+# Resolved: counts and proportions within each variant
+table(ab_test$Variant, ab_test$Resolved)
+prop.table(table(ab_test$Variant, ab_test$Resolved), margin = 1)
+
+table1(~ Resolved | Variant, data = ab_test)
+```
+
+### Graphical summaries
+
+```{r boxplot}
+ab_test %>%
+  ggplot(aes(x = Time, y = Variant, fill = Variant)) +
+  stat_boxplot(geom = "errorbar", width = 0.25) +
+  geom_boxplot(alpha = 0.7, width = 0.5, outlier.shape = NA) +          # coloured boxes
+  geom_jitter(aes(colour = Variant), height = 0.12, size = 1.2,
+              alpha = 0.4, show.legend = FALSE) +                        # each customer
+  stat_summary(fun = mean, geom = "point", shape = 23, size = 3,
+               fill = "white", colour = "black") +                       # mean (diamond)
+  scale_fill_manual(values = c(A = "#1f77b4", B = "#ff7f0e")) +
+  scale_colour_manual(values = c(A = "#1f77b4", B = "#ff7f0e")) +
+  labs(title = "Visit-through time by website variant",
+       subtitle = "Boxes show median and IQR; diamonds show the mean",
+       x = "Visit-through time (seconds)", y = "Website variant") +
+  theme_minimal(base_size = 13) +
+  theme(legend.position = "none", plot.title = element_text(face = "bold"))
+```
+
+```{r density-ridges}
+ab_test %>%
+  ggplot(aes(x = Time, y = Variant, fill = after_stat(x))) +
+  geom_density_ridges_gradient(jittered_points = TRUE, position = "raincloud",
+                               alpha = 0.7, scale = 0.9) +
+  scale_fill_viridis(name = "Time (sec)", option = "E") +
+  labs(title = "Distribution of visit-through time by website variant",
+       x = "Visit-through time (seconds)", y = "Website variant")
+```
+
+```{r resolved-bar}
+ab_test %>%
+  ggplot() +
+  geom_bar(aes(Variant, fill = Resolved), position = "fill") +
+  labs(title = "Query resolution rate by website variant",
+       x = "Website variant", y = "Proportion of visits", fill = "Query resolved") +
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_manual(values = c(No = "grey75", Yes = "#2ca02c")) +
+  theme_minimal(base_size = 13)
+```
+
+### Interpretation
+
+
+Based on the summary table and the boxplot, design B is about 83 seconds faster on average (mean 207.2 s vs 290.1 s; median 212.0 s vs 291.0 s), and the two boxes do not overlap: three quarters of design B customers were faster than about 239 seconds, while three quarters of design A customers took longer than about 266 seconds. Design B is also more spread out than design A (sd 50.4 s vs 36.7 s), so the times on the new site vary more between customers. Design B has no outliers, while design A has a couple of unusually slow visits (around 390 and 400 seconds).
+
+The density plot shows a tall, narrow peak for design A close to 290 seconds, while design B has a lower and wider peak around 220-230 seconds. Design A is fairly symmetric, with a short tail to the right. Design B is roughly symmetric but flatter, with a wide range of fast visits on the left side. Before any formal test, these plots suggest that the new site reduces the visit-through time.
+
+With respect to the query resolution rate, design B (new site) shows a better resolution rate: 60% compared with about 49% for design A, a difference of about 11 percentage points.
+
+
+## Probability estimates
+
+### Probability 1: visit-through time on the new site of less than 3 minutes
+
+Three minutes is 180 seconds, so the question becomes: what is the probability that a customer using the new website (design B) takes less than 180 seconds? The normal distribution is used, so its suitability for design B is checked first.
+
+```{r normal-check-B}
+B_df <- ab_test %>% filter(Variant == "B")
+
+# Histogram with fitted normal curve
+ggplot(B_df, aes(Time)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 20,
+                 fill = "#ff7f0e", colour = "white", alpha = 0.8) +
+  stat_function(fun = dnorm,
+                args = list(mean = mean(B_df$Time), sd = sd(B_df$Time)),
+                linewidth = 1) +
+  labs(title = "Design B: visit-through time with fitted normal curve",
+       x = "Visit-through time (seconds)", y = "Density") +
+  theme_minimal(base_size = 13)
+
+# Optional: normal Q-Q plot (points close to the line support normality)
+ggplot(B_df, aes(sample = Time)) +
+  stat_qq(colour = "#ff7f0e") +
+  stat_qq_line() +
+  labs(title = "Normal Q-Q plot: Design B",
+       x = "Theoretical quantiles", y = "Sample quantiles") +
+  theme_minimal(base_size = 13)
+```
+
+The histogram shows one main peak and a roughly symmetric shape, and the fitted normal curve follows the bars reasonably well, including both tails. In the Q-Q plot, most points lie close to the line, with small departures at the two ends (the extreme times are slightly less extreme than a normal distribution would predict). Therefore, the normal distribution is a reasonable approximation for the visit-through time on the new site.
+
+```{r prob-time}
+time_B <- B_df$Time
+mean_B <- mean(time_B)
+sd_B   <- sd(time_B)
+mean_B
+sd_B
+
+# Model-based estimate: normal distribution
+pnorm(180, mean = mean_B, sd = sd_B)
+
+# Observed proportion of design B customers under 180 seconds (for comparison)
+mean(time_B < 180)
+```
+
+Based on the normal model, the probability that a random customer on the new site completes the visit in less than 3 minutes is about 29.5%. This is slightly less than the observed proportion in the sample (32.7%), a gap of about 3.2 percentage points. The two estimates are close, which supports the use of the normal approximation. The small gap is consistent with the histogram, where there are slightly more fast visits than the normal curve expects.
+
+### Probability 2: at least 70% of 55 daily queries resolved on the new site
+
+70% of 55 customers is 0.70 × 55 = 38.5. The number of customers must be a whole number, so "at least 70%" means at least 39 customers. The number of resolved queries in a day, X, is modelled as Binomial(n = 55, p), assuming customers are independent and each has the same probability p of having their query resolved. p is estimated by the observed proportion of resolved queries for design B.
+
+```{r prob-resolved}
+resolved_B <- ab_test$Resolved[ab_test$Variant == "B"]
+
+# Estimated probability of success (query resolved) for design B
+p_hat <- mean(resolved_B == "Yes")
+p_hat
+
+# P(X >= 39) = 1 - P(X <= 38)
+1 - pbinom(38, size = 55, prob = p_hat)
+```
+
+There is approximately a 6% chance that at least 70% (39 or more) of the 55 customers resolve their query in a day. This is unlikely: with an estimated probability of success of 60%, we would expect about 33 resolved queries (0.60 × 55), well below 39.
+
+## 4. Formal analysis
+
+### Visit-through time
+
+The hypotheses are:
+
+- H~0~: μ~B~ = μ~A~ (the mean visit-through time is the same for both designs)
+- H~1~: μ~B~ < μ~A~ (design B has a lower mean visit-through time)
+
+The alternative hypothesis is one-sided because the company wants to know if design B (new site) has a significantly lower visit-through time than design A (current site).
+
+Welch's two-sample t-test is used because it compares the means of two independent groups without assuming equal variances; the boxplot shows that B is more spread out than A. With 150 customers per group, the t-test is also robust to mild departures from normality. R computes the difference A − B (alphabetical order), so H~1~: μ~B~ < μ~A~ is tested as A − B > 0 (`alternative = "greater"`).
+
+```{r ttest-one-sided}
+t.test(Time ~ Variant, alternative = "greater", data = ab_test)
+```
+
+We reject H~0~ at the 5% level, as p-value < 0.001. There is strong evidence in favour of H~1~: customers who visit the new website (B) have a lower mean visit-through time than those on design A. The difference in sample means is 82.99 seconds in favour of B. The one-sided 95% confidence interval for A − B is 74.6 seconds to infinity: we are 95% confident that B is, on average, at least about 75 seconds faster.
+
+A two-sided 95% confidence interval gives a range for the size of the difference:
+
+```{r ttest-two-sided}
+t.test(Time ~ Variant, conf.level = 0.95, data = ab_test)
+```
+
+We are 95% confident that the true difference in mean visit-through time (A − B) lies between 72.95 and 93.02 seconds. The whole interval is positive, which means that design A is slower: on average, the new site saves customers between about 73 and 93 seconds (roughly 1.2 to 1.6 minutes) per visit.
+
+### Resolved
+
+The hypotheses are:
+
+- H~0~: p~B~ = p~A~ (no difference in the resolution rate between designs)
+- H~1~: p~B~ ≠ p~A~ (the resolution rates differ)
+
+A two-sided alternative is used for the resolution rate, because the company would also want to know if the new site makes the resolution rate worse.
+
+```{r prop-test}
+# Number of resolved queries and sample size in each group (B first, so the CI is for B - A)
+successes <- c(
+  sum(ab_test$Resolved[ab_test$Variant == "B"] == "Yes"),
+  sum(ab_test$Resolved[ab_test$Variant == "A"] == "Yes")
+)
+
+group_sizes <- c(
+  sum(ab_test$Variant == "B"),
+  sum(ab_test$Variant == "A")
+)
+
+successes
+group_sizes
+
+# Two-proportion test
+prop.test(x = successes, n = group_sizes, conf.level = 0.95)
+```
+
+In the sample, 60% of design B customers resolved their query, compared with 49.3% for design A: a difference of about 10.7 percentage points in favour of B. However, the p-value (0.082) is greater than 0.05, so we do not reject H~0~ at the 5% level. The 95% confidence interval for p~B~ − p~A~ (−0.012 to 0.225) includes 0, so no difference is still plausible. The interval is mostly positive, so the data lean towards B, but the evidence is weak: the result is inconclusive rather than proof that the rates are equal. The proportion for B (0.60) is the same p_hat used in the binomial calculation above.
+
+Answering the question about the resolution rate, design B shows a small improvement: about 11 more queries resolved for every 100 customers. However, with 150 customers per group this difference is not large enough to be statistically significant at the 5% level, so we cannot confirm that the new site resolves more queries. The improvement is a positive sign, but more data would be needed to confirm it.
+
+## 5. 95%/95% tolerance interval for visit-through time
+
+```{r tolerance}
+# Design B (new website); the interval assumes normality (see the histogram above)
+ab_test %>%
+  filter(Variant == "B") %>%
+  pull(Time) %>%
+  normtol.int(alpha = 0.05, P = 0.95, side = 2)
+```
+
+We are 95% confident that at least 95% of the customers using the new site (design B) have a visit-through time between about 97.4 and 316.9 seconds (roughly 1.6 to 5.3 minutes).
+
+This interval is different from a confidence interval for the mean: it describes the times of individual customers, not the average time, so it is much wider. The calculation assumes that the visit-through times follow a normal distribution, which is reasonable based on the histogram and the Q-Q plot.
+
+## 6. Conclusion: should the change be made?
+
+Based on the analysis, the change to the new website (design B) should be made.
+
+The main reason is the visit-through time: customers on the new site are about 83 seconds faster on average (p-value < 0.001), and we are 95% confident that the true difference is between about 73 and 93 seconds. This is a large and clear improvement. For the resolution rate, design B resolved 60% of the queries compared with 49.3% for design A. This is a small improvement in favour of B, but it is not statistically significant at the 5% level (p-value = 0.082), so it is not confirmed yet. Importantly, there is no evidence that the new site makes the resolution rate worse.
+
+The probability estimates show what to expect from the new site: about 30% of customers would complete their visit in less than 3 minutes, and it is unlikely (about 6%) that at least 70% of the 55 daily queries would be resolved.
+
+Some of the design concerns should also be considered: it is not clear if customers were allocated at random, if both sites were tested during the same period, or how a query is marked as resolved. For this reason, I recommend making the change and continuing to monitor both the visit-through time and the resolution rate afterwards, collecting more data to confirm whether the improvement in the resolution rate is real.
+

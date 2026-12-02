@@ -1,0 +1,314 @@
+---
+title: 'ST5001 Assignment 5 2026: Regression Modelling of Customer Spending'
+author: "Geovanny Hernandez Gutierrez - Student ID: 26293856"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+---
+
+<!--
+WORKING NOTES (these comments do not appear in the knitted report; delete them at the end)
+ 1. Work top to bottom, one section per sitting. Search for "TODO" and "[" to find unfinished parts.
+ 2. Chunks with eval=FALSE are scaffolds: write/check the code, then change to eval=TRUE.
+ 3. The GUIDE comments (like this one) say what each section needs. Text in [square brackets] is yours to replace.
+ 4. show_code (setup chunk): FALSE = report shows results only (code stays in this .Rmd, which you submit with the PDF).
+ 5. Knit often (Knit button) so that mistakes show up early. Limit: 6-8 pages of report.
+-->
+
+```{r setup, include=FALSE}
+# Show the R code in the knitted report? FALSE keeps the report short; the code is in this .Rmd
+show_code <- FALSE
+
+knitr::opts_chunk$set(echo = show_code, message = FALSE, warning = FALSE,
+                      fig.width = 7, fig.height = 4.2)
+
+# Packages needed (same as Assignment 4)
+library(ggridges)
+library(viridis)
+library(ggpubr)
+library(infer)
+library(table1)
+library(tolerance)
+library(tidyverse)
+theme_set(theme_bw())
+
+# Added for Assignment 5
+library(car)      # vif(): variance inflation factors
+library(leaps)    # regsubsets(): best subset / all possible regressions
+library(glmnet)   # lasso
+library(GGally)   # ggpairs(): optional matrix plot
+```
+
+## Question of interest
+
+<!-- GUIDE: 1 short paragraph. What does the manager want, what is the response, which method is used. -->
+
+A clothing retailer wants to predict how much a customer will spend on the next purchase (`Amount`) from the explanatory variables below. The data come from a random sample of 60 customers. [Add one sentence on the approach: multiple linear regression with variable selection, checked with diagnostics, bootstrap and a prediction for one customer.]
+
+| Role | Variable | Description |
+|---|---|---|
+| Response | `Amount` | Net dollar amount spent in the latest purchase |
+| Explanatory | `Recency` | Months since the last purchase |
+| Explanatory | `Freq12` | Number of purchases in the last 12 months |
+| Explanatory | `Dollar12` | Dollar amount of purchases in the last 12 months |
+| Explanatory | `Freq24` | Number of purchases in the last 24 months |
+| Explanatory | `Dollar24` | Dollar amount of purchases in the last 24 months |
+| Explanatory | `Card` | 1 = private-label credit card with the retailer, 0 = no |
+
+## Data
+
+<!-- GUIDE: state what was removed and why, and the final n. The code is given in the brief. -->
+
+```{r import}
+# Find clothing.csv: knitting uses the folder of this .Rmd; running chunks in VS Code
+# may start from the repository root, so both locations are checked
+csv_path <- c("clothing.csv", "assignments/assignment05/clothing.csv")
+csv_path <- csv_path[file.exists(csv_path)][1]
+if (is.na(csv_path)) stop("clothing.csv not found: set the working directory to the assignment05 folder")
+clothing_raw <- read.csv(csv_path)
+n_raw <- nrow(clothing_raw)
+
+# Cleaning (from the brief): remove returns (Amount = 0) and the data-entry error (Amount = 1,506,000)
+clothing <- clothing_raw %>% filter(!Amount %in% c(0, 1506000))
+n <- nrow(clothing)
+
+# "The first person in the dataset" in Question 3 = first row AFTER cleaning (Amount 30)
+first_customer <- clothing[1, ]
+```
+
+The raw file has `r n_raw` customers. [Number] customers with `Amount` = 0 (returned purchases, outside the scope of the model) and [number] customer with `Amount` = $1,506,000 (confirmed data-entry error) were removed, leaving $n$ = `r n` customers.
+
+## 1. Exploring the data
+
+<!-- GUIDE: required: a matrix plot. Say what you SEE: skew of Amount, strongest x-y links (with r), x-x overlap, curves, outliers. -->
+
+```{r summary-amount}
+summary(clothing)
+```
+
+```{r hist-amount}
+ggplot(clothing, aes(Amount)) +
+  geom_histogram(bins = 20, fill = "grey70", colour = "white") +
+  labs(title = "Amount spent in the latest purchase", x = "Amount ($)", y = "Number of customers")
+```
+
+```{r matrix-plot, fig.height=6.5}
+# Matrix plot of all variables (scatterplots below the diagonal, correlations above)
+GGally::ggpairs(clothing, progress = FALSE,
+                lower = list(continuous = GGally::wrap("smooth", alpha = 0.5, size = 0.8)),
+                upper = list(continuous = GGally::wrap("cor", size = 3))) +
+  theme(axis.text = element_text(size = 6))
+```
+
+```{r cor-matrix}
+round(cor(clothing), 2)
+```
+
+[Interpretation, 4-5 sentences: Amount is skewed/symmetric (median, mean, range). The strongest relationships with Amount are [variable] (r = [ ]) and [variable] (r = [ ]). Some explanatory variables overlap, e.g. [variable] and [variable] (r = [ ]), which may cause multicollinearity. Mention curves or unusual points.]
+
+## 2. Maximal model: multicollinearity and overfitting
+
+<!-- GUIDE: fit with all 6 variables; table with estimates, CIs and VIF; then: is the model useful (F, R2, adj R2)? Which variables matter? VIF? Signs of overfitting? Then the quadratic / new-variable attempt. -->
+
+```{r maximal-model}
+full <- lm(Amount ~ ., data = clothing)
+
+tab_full <- cbind(round(coef(summary(full)), 3), round(confint(full), 3))
+tab_full <- cbind(tab_full, VIF = c(NA, round(vif(full), 2)))
+knitr::kable(tab_full, caption = "Maximal model: estimates, 95% confidence intervals and VIF")
+```
+
+The maximal model explains `r round(100 * summary(full)$r.squared, 1)`% of the variation in `Amount` ($R^2$ = `r round(summary(full)$r.squared, 3)`, adjusted $R^2$ = `r round(summary(full)$adj.r.squared, 3)`), with a residual standard error of $`r round(summary(full)$sigma, 1)`. The overall F-test gives F = `r round(summary(full)$fstatistic[1], 1)` on `r summary(full)$fstatistic[2]` and `r summary(full)$fstatistic[3]` degrees of freedom. [Say whether it is significant and what that means.]
+
+[Which individual predictors are significant at 5% and which are not? What does it mean that a variable is not significant "given the others"?]
+
+[VIF: highest value is [ ] for [variable]. Compare with the usual warning level (5 or 10): is multicollinearity a concern? Which variables overlap and why does that make sense for this data?]
+
+[Overfitting: compare $R^2$ and adjusted $R^2$, and the number of non-significant predictors. Why does this motivate variable selection?]
+
+### Quadratic effects and new variables
+
+<!-- GUIDE (hint in the brief): test ONE or TWO ideas, keep them only if they help (adjusted R2, BIC, significance, diagnostics). Describe what you tried even if you drop it. -->
+
+```{r extra-terms, eval=FALSE}
+# TODO: try an idea, then compare with the maximal model
+# Idea 1: quadratic terms
+# full_quad <- lm(Amount ~ . + I(Dollar12^2), data = clothing)
+# Idea 2: a new variable built from the current ones, e.g. average dollars per purchase
+# clothing$AvgSpend12 <- ifelse(clothing$Freq12 > 0, clothing$Dollar12 / clothing$Freq12, 0)
+# full_new <- lm(Amount ~ ., data = clothing)
+# Compare:  summary(...)$adj.r.squared ;  AIC(full, full_quad) ;  BIC(full, full_quad)
+```
+
+[What did you try, what happened to adjusted $R^2$ / BIC / the p-value of the new term, and did you keep it?]
+
+## 3. Subset selection
+
+<!-- GUIDE: apply ALL methods from the brief: best subset, all possible regressions, 4 stepwise (backward, forward, both from full, both from empty) and lasso. Then ONE comparison table, ONE criterion plot, and the justification of the final model. -->
+
+### 3.1 Best subset and all possible regressions
+
+```{r best-subset, eval=FALSE}
+# Best model of each size (1 to 6 variables)
+best <- regsubsets(Amount ~ ., data = clothing, nvmax = 6)
+sb <- summary(best)
+sb$which                                              # which variables are in each model
+crit <- data.frame(size = 1:6, adjR2 = sb$adjr2, BIC = sb$bic, Cp = sb$cp)
+crit
+which.max(sb$adjr2); which.min(sb$bic); which.min(sb$cp)   # best size by each criterion
+
+# All possible regressions: every combination (2^6 = 64 models)
+allp <- regsubsets(Amount ~ ., data = clothing, nvmax = 6, nbest = 20)
+# TODO: plot(allp, scale = "bic")  and  plot(allp, scale = "adjr2")
+```
+
+[One or two sentences: what best subset and all possible regressions do, which criterion you used to compare models of different size and why $R^2$ cannot be used. Which model is best by adjusted $R^2$, by BIC, by $C_p$?]
+
+### 3.2 Stepwise selection (four methods)
+
+```{r stepwise, eval=FALSE}
+null <- lm(Amount ~ 1, data = clothing)                       # intercept-only model
+
+step_back      <- step(full, direction = "backward")                                # 1 backward
+step_forward   <- step(null, scope = formula(full), direction = "forward")          # 2 forward
+step_both_full <- step(full, direction = "both")                                    # 3 both, start from full
+step_both_null <- step(null, scope = formula(full), direction = "both")             # 4 both, start from empty
+
+# Add trace = 0 once you have read the output, so that it does not appear in the report
+formula(step_back); formula(step_forward); formula(step_both_full); formula(step_both_null)
+# Optional: the same with BIC instead of AIC -> step(..., k = log(nrow(clothing)))
+```
+
+[What is stepwise selection, and which criterion does `step()` use? Do the four methods agree? If not, why can different starting points give different results?]
+
+### 3.3 Lasso
+
+```{r lasso, eval=FALSE}
+x <- model.matrix(Amount ~ ., data = clothing)[, -1]    # predictors as a matrix (no intercept column)
+y <- clothing$Amount
+
+set.seed(26293856)                                      # makes the cross-validation reproducible
+cv_lasso <- cv.glmnet(x, y, alpha = 1)                  # alpha = 1 is the lasso
+plot(cv_lasso)                                          # error against log(lambda)
+cv_lasso$lambda.min; cv_lasso$lambda.1se
+coef(cv_lasso, s = "lambda.min")                        # coefficients at the best lambda
+coef(cv_lasso, s = "lambda.1se")                        # simpler model, one standard error away
+```
+
+[What does the lasso do (penalty, shrinkage to exactly zero), how was lambda chosen, and which variables does it keep at `lambda.min` and `lambda.1se`?]
+
+### 3.4 Comparison and choice of the final model
+
+```{r comparison-table, eval=FALSE}
+# TODO: fill with the variables each method selected
+comparison <- data.frame(
+  Method    = c("Best subset", "All possible regressions", "Backward", "Forward",
+                "Stepwise (from full)", "Stepwise (from empty)", "Lasso"),
+  Criterion = c("[adj R2 / BIC / Cp]", "[adj R2 / BIC / Cp]", "AIC", "AIC", "AIC", "AIC", "[CV, lambda]"),
+  Variables = c("", "", "", "", "", "", "")
+)
+knitr::kable(comparison, caption = "Variables selected by each method")
+```
+
+[Do the methods agree? Choose the final model and justify it: agreement between methods, BIC / adjusted $R^2$, simplicity, multicollinearity (VIF), interpretability.]
+
+## 4. Final model: fit, interpretation and performance
+
+<!-- GUIDE: equation, table with estimates and CIs, one interpretation sentence per variable (units, holding the others fixed, CI). If a quadratic term is included, interpret the straight-line and squared terms together. Then performance: R2, RSE in dollars vs the size of Amount, is it good at prediction? -->
+
+```{r final-model, eval=FALSE}
+final <- lm(Amount ~ VAR1 + VAR2, data = clothing)     # TODO: replace with your chosen terms
+summary(final)
+tab_final <- cbind(round(coef(summary(final)), 3), round(confint(final), 3))
+knitr::kable(tab_final, caption = "Final model: estimates and 95% confidence intervals")
+vif(final)
+```
+
+The final model is: $\widehat{\text{Amount}}$ = [b0] + [b1] × [variable 1] + [b2] × [variable 2] + ...
+
+- **[Variable 1]**: holding the other variables fixed, each additional [unit] is associated with a change of $[ ] in `Amount` (95% CI $[ ] to $[ ]).
+- **[Variable 2]**: [same structure].
+- **Intercept**: [interpret it only if all predictors equal to 0 is realistic; otherwise say it is just the baseline of the line].
+
+**Performance.** $R^2$ = [ ], adjusted $R^2$ = [ ], residual standard error = $[ ]. The model explains [ ]% of the variation in `Amount`. A typical error of $[ ] compared with a median `Amount` of $[ ] means the model is [good / only moderately good] at prediction because [ ].
+
+## 5. Checking the assumptions
+
+<!-- GUIDE: LINE: Linearity, Independence, Normality, Equal variance + influential points. One sentence each with a verdict and what you do about problems. -->
+
+```{r diagnostics, eval=FALSE, fig.height=6}
+par(mfrow = c(2, 2))
+plot(final)
+par(mfrow = c(1, 1))
+shapiro.test(residuals(final))
+head(sort(cooks.distance(final), decreasing = TRUE), 3)
+```
+
+- **Linearity**: [what the residuals vs fitted plot shows; action if needed].
+- **Equal variance**: [constant spread or funnel?].
+- **Normality**: [Q-Q plot and tails].
+- **Independence**: [random sample, so ...].
+- **Influential points**: [observations with high leverage / Cook's distance and their effect].
+
+## 6. Bootstrap confirmation of the coefficients
+
+<!-- GUIDE: set.seed with the student ID BEFORE sampling (brief). 10,000 resamples of the n customers with replacement; refit the final model each time; 95% percentile CI = 2.5% and 97.5% quantiles. Compare with confint(final). -->
+
+```{r bootstrap, eval=FALSE}
+set.seed("26293856")                                    # student ID, as required in the brief
+B <- 10000
+boot_coefs <- t(replicate(B, {
+  idx <- sample(nrow(clothing), replace = TRUE)         # resample customers with replacement
+  coef(lm(formula(final), data = clothing[idx, ]))      # refit the final model
+}))
+
+boot_ci <- t(apply(boot_coefs, 2, quantile, probs = c(0.025, 0.975)))
+tab_boot <- data.frame(
+  Estimate_lm = round(coef(final), 3),
+  CI_lm_low   = round(confint(final)[, 1], 3),
+  CI_lm_high  = round(confint(final)[, 2], 3),
+  Boot_mean   = round(colMeans(boot_coefs), 3),
+  CI_boot_low = round(boot_ci[, 1], 3),
+  CI_boot_high = round(boot_ci[, 2], 3)
+)
+knitr::kable(tab_boot, caption = "Regression and bootstrap estimates with 95% intervals")
+
+# Histograms of the bootstrap distribution (TODO: choose the coefficients to show)
+# par(mfrow = c(1, 2)); hist(boot_coefs[, "VAR1"], main = "VAR1", xlab = "Coefficient"); ...
+```
+
+Using `set.seed(26293856)`, 10,000 bootstrap samples of size `r n` were drawn with replacement and the final model was refitted in each. [Compare: are the bootstrap means close to the lm estimates? Are the intervals similar, wider, narrower or asymmetric? What does that say about the assumptions behind the lm confidence intervals?]
+
+## 7. Prediction for the first customer
+
+<!-- GUIDE: first row AFTER cleaning: Amount 30, Recency 6, Freq12 3, Dollar12 140, Freq24 4, Dollar24 225, Card 0. Use a PREDICTION interval (one individual). -->
+
+```{r prediction, eval=FALSE}
+first_customer                                          # check: Amount 30, Recency 6, ..., Card 0
+pred <- predict(final, newdata = first_customer, interval = "prediction", level = 0.95)
+pred
+```
+
+The final model predicts $[ ] for this customer, with a 95% prediction interval of $[ ] to $[ ]. The observed amount was $30, which [lies inside / outside] the interval. [Why is a prediction interval wider than a confidence interval for the mean amount?]
+
+## 8. Conclusion
+
+<!-- GUIDE: no new results. Answer the manager's question, then limitations. -->
+
+[Main finding: the best model uses [variables]; [variable] has the largest effect ([ ]).]
+
+[Performance and usefulness for the manager.]
+
+[Limitations: small sample ($n$ = `r n`); p-values and intervals after selection are optimistic; skewed Amount / outliers; observational data, so associations, not causes.]
+
+## Appendix: use of AI tools
+
+<!-- GUIDE: check the assignment/course rules. If acknowledgement is required, state briefly what you used it for (explanations of concepts, feedback on wording) and that the analysis, interpretation and writing are your own. -->
+
+[Statement, if required.]

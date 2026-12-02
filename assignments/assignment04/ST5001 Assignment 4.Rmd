@@ -296,5 +296,11 @@ prop.test(x = c(90,74),c(150,150), conf.level = 0.95)
 ## Calculate and interpret a 95%/95% Tolerance Interval for the visit through time variable.
 ##############################################################################################################
 ```{r}
+ab_test %>%
+  filter(Variant %in% 'B') %>% select(Time) %>% pull()%>%
+normtol.int(alpha = 0.05, P = 0.95, side = 2)
 
+# We can observe the lower and upper limits for individual customers
+# with values between 97.39 (1.62 minutes) and 316.92(5.28 minutes)
+# relies on normality (supported by the histograms)
 ```
