@@ -1,0 +1,113 @@
+---
+title: 'ST5001 Assignment 5 2026: Assignment 5 - Clothing retailer'
+author: "Geovanny Hernandez Gutierrez - Student ID: 26293856"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.width = 8, fig.height = 4.5)
+
+# Packages needed
+library(ggridges)
+library(GGally)
+library(viridis)
+library(ggpubr)
+library(infer)
+library(table1)
+library(tolerance)
+library(tidyverse)
+theme_set(theme_bw())
+```
+
+# =====================================================================
+# ST5001 Assignment 5 - Clothing retailer: predicting Amount spent
+# Script 1 of the analysis: SETUP, DATA, EXPLORATION, MAXIMAL MODEL
+# =====================================================================
+
+# ---- 0. Packages ----------------------------------------------------
+# install.packages(c("tidyverse", "car", "leaps", "glmnet", "GGally"))  
+library(tidyverse)   # data wrangling (filter, %>%) and ggplot2 graphs
+library(car)         # vif(): variance inflation factors
+
+dir.create("output", showWarnings = FALSE)   # folder for figures/tables(simple)
+
+####################################################################################################
+## Introduction and Data
+####################################################################################################
+
+# ---- 1. Read and clean the data (code given in the brief) ----------
+clothing <- read.csv("clothing.csv")
+nrow(clothing)                                # 60 customers in the raw file
+
+# Remove 3 returns (Amount = 0) and 1 data-entry error (Amount = 1,506,000)
+```{r}
+clothing <- clothing %>% filter(!Amount %in% c(0, 1506000))
+nrow(clothing)                                # must be 56
+head(clothing)
+```
+
+####################################################################################################
+## Exploration
+####################################################################################################
+# ---- 2. Exploring each variable ----------------
+```{r}
+ # Get ranges, means, medians,sd,IQR
+round(t(sapply(clothing, function(x)
+  c(N      = length(x),
+    mean   = mean(x),
+    sd     = sd(x),
+    median = median(x),
+    min    = min(x),
+    max    = max(x),
+    IQR    = IQR(x)))), 2)
+
+
+# Amount is the response; the other 6 are explanatory variables.
+
+# 2a. Distribution of the response (Mean is above the median / Right-skewed)
+hist(clothing$Amount, breaks = 20, col = "grey80",
+     main = "Distribution of Amount", xlab = "Amount ($)")
+abline(v = mean(clothing$Amount),   lwd = 2, lty = 2)   # mean
+abline(v = median(clothing$Amount), lwd = 2)            # median
+legend("topright", c("Mean", "Median"), lty = c(2, 1), lwd = 2, bty = "n")
+
+# 2b. Relationships: correlation matrix (r between every pair of variables)
+# Amount column: which predictors relate to the response?
+# Predictors: which PREDICTORS relate to each other (|r| > 0.7 = warning of multicollinearity):
+round(cor(clothing), 2)
+
+
+# 2c. Matrix plot : every pair of variables at once
+fig1 <- clothing %>%
+  select(Amount, Recency, Freq12, Dollar12, Freq24, Dollar24, Card) %>%
+  ggpairs(progress = FALSE)
+```
+
+# ---- 3. Maximal model: ALL features, no selection yet ---------------
+full <- lm(Amount ~ ., data = clothing)       # "." = all other columns
+summary(full)                                 # coefficients, t-tests, R-squared, adj R-squared, F-test
+confint(full)                                 # 95% confidence intervals
+
+# 3a. Multicollinearity check
+vif(full)                                     # > 5 (or 10) = predictor overlaps with the others
+
+# 3b. Overfitting signs: R-squared far above adjusted R-squared? F significant but few t significant?
+
+# ---- NEXT SESSIONS (TODO) -------------------------------------------
+# 4. Quadratic terms / new variables (hint in the brief)
+# 5. Best subset + all possible subsets (leaps::regsubsets)
+# 6. Four stepwise methods (step(): backward, forward, both from full, both from empty)
+# 7. Lasso (glmnet)
+# 8. Compare all methods -> choose the final model
+# 9. Final model: interpretation, diagnostics (plot(model))
+# 10. Bootstrap, 10,000 resamples, set.seed(<your student id>)
+# 11. Prediction + 95% interval for the first customer
