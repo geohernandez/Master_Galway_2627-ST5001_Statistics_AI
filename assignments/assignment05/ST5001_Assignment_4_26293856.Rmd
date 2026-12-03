@@ -25,6 +25,8 @@ library(infer)
 library(table1)
 library(tolerance)
 library(tidyverse)
+library(moderndive)    # get_regression_table(); 
+library(car)           # vif()
 theme_set(theme_bw())
 ```
 
@@ -90,17 +92,40 @@ round(cor(clothing), 2)
 fig1 <- clothing %>%
   select(Amount, Recency, Freq12, Dollar12, Freq24, Dollar24, Card) %>%
   ggpairs(progress = FALSE)
+
 ```
 
-# ---- 3. Maximal model: ALL features, no selection yet ---------------
+####################################################################################################
+## Maximal Model: ALL features, no selection yet 
+####################################################################################################
+
+```{r}
+####################
+# 3a. General info
 full <- lm(Amount ~ ., data = clothing)       # "." = all other columns
-summary(full)                                 # coefficients, t-tests, R-squared, adj R-squared, F-test
-confint(full)                                 # 95% confidence intervals
+s    <- summary(full)                         # coefficients, t-tests, R-squared, adj R-squared, F-test
+ci   <- confint(full)                         # 95% confidence intervals
 
-# 3a. Multicollinearity check
-vif(full)                                     # > 5 (or 10) = predictor overlaps with the others
+table4 <- data.frame(
+  Variable = rownames(s$coefficients),
+  Estimate = round(s$coefficients[, "Estimate"], 3),
+  SE       = round(s$coefficients[, "Std. Error"], 3),
+  t        = round(s$coefficients[, "t value"], 2),
+  p        = ifelse(s$coefficients[, "Pr(>|t|)"] < 0.001, "< 0.001",
+                    sprintf("%.3f", s$coefficients[, "Pr(>|t|)"])),
+  CI95     = sprintf("(%.2f, %.2f)", ci[, 1], ci[, 2]),
+  VIF      = c("—", round(vif(full), 2)),      # intercept has no VIF
+  row.names = NULL
+)data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAAbElEQVR4Xs2RQQrAMAgEfZgf7W9LAguybljJpR3wEse5JOL3ZObDb4x1loDhHbBOFU6i2Ddnw2KNiXcdAXygJlwE8OFVBHDgKrLgSInN4WMe9iXiqIVsTMjH7z/GhNTEibOxQswcYIWYOR/zAjBJfiXh3jZ6AAAAAElFTkSuQmCC
+table4
+write.csv(table4, "output/table4_maximal_model.csv", row.names = FALSE)
 
-# 3b. Overfitting signs: R-squared far above adjusted R-squared? F significant but few t significant?
+
+
+```
+
+
+
 
 # ---- NEXT SESSIONS (TODO) -------------------------------------------
 # 4. Quadratic terms / new variables (hint in the brief)
