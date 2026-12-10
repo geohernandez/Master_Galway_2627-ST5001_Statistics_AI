@@ -7,3 +7,6 @@ data/
 # Word temporary / lock files
 ~$*
 ~WRL*.tmp
+
+# Windows shortcuts
+*.lnk
