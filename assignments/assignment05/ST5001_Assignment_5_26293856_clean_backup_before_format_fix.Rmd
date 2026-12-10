@@ -1,0 +1,272 @@
+---
+title: 'ST5001 Assignment 5 2026: Clothing retailer'
+author: "Geovanny Hernandez Gutierrez - Student ID: 26293856"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.width = 8, fig.height = 4.5)
+
+# Packages needed
+library(tidyverse)
+library(GGally)        # ggpairs()
+library(moderndive)    # get_regression_table()
+library(car)           # vif()
+library(leaps)
+library(glmnet)
+theme_set(theme_bw())
+
+dir.create("output", showWarnings = FALSE)   # folder for figures/tables
+```
+
+## Data
+
+```{r import}
+clothing <- read.csv("clothing.csv")
+nrow(clothing)                                # 60 customers in the raw file
+
+# Remove 3 returns (Amount = 0) and 1 data-entry error (Amount = 1,506,000)
+clothing <- clothing %>% filter(!Amount %in% c(0, 1506000))
+nrow(clothing)                                # must be 56
+head(clothing)
+```
+
+## 2. Exploring the data
+
+```{r descriptive-table}
+# Amount is the response; the other 6 are explanatory variables.
+round(t(sapply(clothing, function(x)
+  c(N      = length(x),
+    mean   = mean(x),
+    sd     = sd(x),
+    median = median(x),
+    min    = min(x),
+    max    = max(x),
+    IQR    = IQR(x)))), 2)
+```
+
+```{r histogram}
+# Distribution of the response (mean above the median = right-skewed)
+hist(clothing$Amount, breaks = 20, col = "grey80",
+     main = "Distribution of Amount", xlab = "Amount ($)")
+abline(v = mean(clothing$Amount),   lwd = 2, lty = 2)   # mean
+abline(v = median(clothing$Amount), lwd = 2)            # median
+legend("topright", c("Mean", "Median"), lty = c(2, 1), lwd = 2, bty = "n")
+```
+
+```{r correlations}
+# Amount column: which predictors relate to the response?
+# Predictors: which predictors relate to each other (|r| > 0.7 = warning)?
+round(cor(clothing), 2)
+```
+
+```{r matrix-plot, fig.width=9, fig.height=9}
+# Matrix plot: every pair of variables at once
+fig1 <- clothing %>%
+  select(Amount, Recency, Freq12, Dollar12, Freq24, Dollar24, Card) %>%
+  ggpairs(progress = FALSE)
+
+fig1                                                  # a stored plot is NOT shown until you print it
+ggsave("output/Figure1_matrix_plot.png", plot = fig1,
+       width = 9, height = 9, dpi = 300)
+```
+
+## 3. Maximal model: all features, no selection yet
+
+```{r maximal-model}
+full <- lm(Amount ~ ., data = clothing)       # "." = all other columns
+s    <- summary(full)                         # coefficients, t-tests, R-squared, adj R-squared, F-test
+ci   <- confint(full)                         # 95% confidence intervals
+
+# Table 4
+table4 <- data.frame(
+  Variable = rownames(s$coefficients),
+  Estimate = round(s$coefficients[, "Estimate"], 3),
+  SE       = round(s$coefficients[, "Std. Error"], 3),
+  t        = round(s$coefficients[, "t value"], 2),
+  p        = ifelse(s$coefficients[, "Pr(>|t|)"] < 0.001, "< 0.001",
+                    sprintf("%.3f", s$coefficients[, "Pr(>|t|)"])),
+  CI95     = sprintf("(%.2f, %.2f)", ci[, 1], ci[, 2]),
+  VIF      = c("-", round(vif(full), 2)),      # intercept has no VIF
+  row.names = NULL
+)
+table4
+write.csv(table4, "output/table4_maximal_model.csv", row.names = FALSE)
+```
+
+```{r maximal-model-details}
+# Numbers for the bullets under Table 4
+round(c(R2 = s$r.squared, adj_R2 = s$adj.r.squared, RSE = s$sigma), 3)
+s$fstatistic                                  # F, numerator df, denominator df
+pf(s$fstatistic[1], s$fstatistic[2], s$fstatistic[3], lower.tail = FALSE)   # F-test p-value
+```
+# =====================================================================
+# SECTION 4 - SUBSET SELECTION (all 7 methods)      Student ID: 26293856
+# =====================================================================
+
+
+# ---- 4.0 Setup -------------
+```{r}
+p <- ncol(clothing) - 1                          # number of candidate predictors
+vars <- setdiff(names(clothing), "Amount")       # their names
+p; vars                                          # expect 6 and the six names
+```
+# ---- 4.1 METHOD 1: Best subset -----------------------------------------------
+# Best model of each size (1 to 6 variables) by exhaustive search
+
+```{r}
+rs <- regsubsets(Amount ~ ., data = clothing, nvmax = p, method = "exhaustive")
+ss <- summary(rs)
+
+best_by_size <- tibble(
+  size  = 1:p,
+  adjR2 = ss$adjr2,                              # larger = better
+  BIC   = ss$bic,                                # smaller = better
+  Cp    = ss$cp,                                 # smaller = better
+  vars  = apply(ss$which[, -1], 1,
+                function(w) paste(names(w)[w], collapse = " + ")))
+as.data.frame(best_by_size)
+
+which.max(ss$adjr2)                              # size chosen by adjusted R2
+which.min(ss$bic)                                # size chosen by BIC
+which.min(ss$cp)                                 # size chosen by Cp
+
+```
+# ----  Table 5 row (criterion = BIC) ----------------------------------
+```{r best-subset-row}
+k_bic <- which.min(ss$bic)
+row_best_subset <- tibble(
+  Method    = "Best subset",
+  Variables = best_by_size$vars[k_bic],
+  Criterion = sprintf("min BIC (%.1f)", ss$bic[k_bic]))
+row_best_subset
+
+```
+### Methods 2: All possible regressions 
+```{r all-possible}
+# Fit every one of the 2^6 - 1 = 63 models
+
+combos <- unlist(lapply(1:p, function(k) combn(vars, k, simplify = FALSE)),
+                 recursive = FALSE)
+sigma2_full <- summary(full)$sigma^2             # residual variance of the full model (for Cp)
+
+all_models <- map_dfr(combos, function(v) {
+  m <- lm(reformulate(v, "Amount"), data = clothing)
+  tibble(vars  = paste(v, collapse = " + "),
+         k     = length(v),
+         adjR2 = summary(m)$adj.r.squared,
+         AIC   = AIC(m),
+         BIC   = BIC(m),
+         Cp    = sum(resid(m)^2) / sigma2_full - nrow(clothing) + 2 * (length(v) + 1))
+})
+
+nrow(all_models)                                 # must be 63
+all_models %>% arrange(BIC) %>% head(5)          # best 5 by BIC
+all_models %>% arrange(AIC) %>% head(3)          # best 3 by AIC
+all_models %>% arrange(desc(adjR2)) %>% head(3)  # best 3 by adjusted R2
+
+```
+
+### Methods 3–6: Stepwise selection (AIC)
+
+```{r stepwise}
+null  <- lm(Amount ~ 1, data = clothing)         # intercept-only model
+scope <- list(lower = formula(null), upper = formula(full))
+
+backward   <- step(full, direction = "backward", trace = 0)                 # method 3
+forward    <- step(null, scope = scope, direction = "forward", trace = 0)   # method 4
+both_full  <- step(full, scope = scope, direction = "both", trace = 0)      # method 5
+both_empty <- step(null, scope = scope, direction = "both", trace = 0)      # method 6
+
+sel <- function(m) paste(attr(terms(m), "term.labels"), collapse = " + ")
+sapply(list(Backward = backward, Forward = forward,
+            Both_from_full = both_full, Both_from_empty = both_empty), sel)
+
+# To see each step (which variable enters or leaves), run with trace = 1:
+# step(full, direction = "backward")
+```
+
+### Method 7: Lasso
+
+```{r lasso}
+X <- model.matrix(Amount ~ ., data = clothing)[, -1]   # predictor matrix (no intercept)
+y <- clothing$Amount
+
+set.seed("26293856")                                   # reproducible cross-validation folds
+cv <- cv.glmnet(X, y, alpha = 1, nfolds = 10)          # alpha = 1 is the lasso
+c(lambda_min = cv$lambda.min, lambda_1se = cv$lambda.1se)
+coef(cv, s = "lambda.min")                             # best CV error
+coef(cv, s = "lambda.1se")                             # simpler model (1-SE rule)
+```
+
+# -------------------------------------------------------------------
+# ---- 5. Final model -----------------------------------------------
+# -------------------------------------------------------------------
+
+```{r final-model}
+# Final model chosen in Section 4
+final <- lm(Amount ~ Freq12 + Dollar12, data = clothing)
+sf    <- summary(final)
+cif   <- confint(final)                       # 95% CI for each coefficient
+
+# Table 6
+table6 <- data.frame(
+  Variable = rownames(sf$coefficients),
+  Estimate = round(sf$coefficients[, "Estimate"], 3),
+  CI95     = sprintf("(%.3f, %.3f)", cif[, 1], cif[, 2]),
+  p        = ifelse(sf$coefficients[, "Pr(>|t|)"] < 0.001, "< 0.001",
+                    sprintf("%.3f", sf$coefficients[, "Pr(>|t|)"])),
+  row.names = NULL)
+table6
+write.csv(table6, "output/table6_final_model.csv", row.names = FALSE)
+
+# Fit and prediction quality
+round(c(R2 = sf$r.squared, adj_R2 = sf$adj.r.squared, RSE = sf$sigma), 3)
+sf$fstatistic
+median(clothing$Amount)                       # to compare with the typical error (RSE)
+```
+
+
+
+# -------------------------------------------------------------------
+# ---- 6. Checking assumptions / Plot (Model) Diagnostics------------
+# -------------------------------------------------------------------
+
+```{r diagnostics, fig.width=8, fig.height=7}
+# Saving the 4 standard diagnostic plots as one figure for the report
+png("output/diagnostics.png", width = 1600, height = 1400, res = 200)
+par(mfrow = c(2, 2))
+plot(final)   # 1 Residuals vs Fitted · 2 Normal Q-Q · 3 Scale-Location · 4 Residuals vs Leverage
+dev.off()
+
+# Show the same plots in RStudio / the knitted report
+par(mfrow = c(2, 2)); plot(final); par(mfrow = c(1, 1))
+
+# Numbers to back up what the plots show
+shapiro.test(residuals(final))        # Normality: p < 0.05 -> residuals not normal
+car::ncvTest(final)                   # Equal variance: p < 0.05 -> variance not constant
+cd <- cooks.distance(final)
+which(cd > 4 / nrow(clothing))        # Influential customers (rule of thumb: Cook's D > 4/n)
+lev <- hatvalues(final)
+which(lev > 2 * mean(lev))            # High-leverage customers (rule: > 2 x average leverage)
+```
+
+
+
+
+
+
+
+9. Final model diagnostics (plot(model))
+10. Bootstrap, 10,000 resamples, set.seed("26293856")
+11. Prediction + 95% interval for the first customer
+-->
