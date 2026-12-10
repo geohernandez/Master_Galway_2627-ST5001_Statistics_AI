@@ -258,3 +258,51 @@ which(cd > 4 / nrow(clothing))        # Influential customers (rule of thumb: Co
 lev <- hatvalues(final)
 which(lev > 2 * mean(lev))            # High-leverage customers (rule: > 2 x average leverage)
 ```
+
+## 7. Bootstrap confirmation of the coefficients
+
+```{r bootstrap}
+# ---- 7. Bootstrap: 10,000 resamples of the 56 customers (with replacement) ----
+set.seed("26293856")                             # student ID, as required by the brief
+B <- 10000
+n <- nrow(clothing)
+
+boot_coef <- t(replicate(B, {
+  idx <- sample(n, n, replace = TRUE)            # resample customers (rows)
+  coef(lm(Amount ~ Freq12 + Dollar12, data = clothing[idx, ]))
+}))                                              # B x 3 matrix: one row per resample
+
+# Percentile 95% interval: 2.5th and 97.5th percentiles of the bootstrap values
+boot_ci <- t(apply(boot_coef, 2, quantile, probs = c(0.025, 0.975)))
+
+# Table 7: compare with lm() estimates and t-based confint() from Section 5
+table7 <- data.frame(
+  Variable  = colnames(boot_coef),
+  Estimate  = round(coef(final), 3),
+  CI95_lm   = sprintf("(%.3f, %.3f)", cif[, 1], cif[, 2]),
+  BootMean  = round(colMeans(boot_coef), 3),
+  BootSE    = round(apply(boot_coef, 2, sd), 3),
+  CI95_boot = sprintf("(%.3f, %.3f)", boot_ci[, 1], boot_ci[, 2]),
+  row.names = NULL)
+table7
+write.csv(table7, "output/table7_bootstrap.csv", row.names = FALSE)
+
+# Figure 5: bootstrap distributions of the two slopes, with the lm estimate (solid)
+# and the percentile interval (dashed). Saved with ggsave (avoids blank png files).
+boot_long <- as.data.frame(boot_coef[, c("Freq12", "Dollar12")]) %>%
+  pivot_longer(everything(), names_to = "Coefficient", values_to = "Value")
+lines_df <- tibble(Coefficient = c("Freq12", "Dollar12"),
+                   est = coef(final)[c("Freq12", "Dollar12")],
+                   lo  = boot_ci[c("Freq12", "Dollar12"), 1],
+                   hi  = boot_ci[c("Freq12", "Dollar12"), 2])
+fig5 <- ggplot(boot_long, aes(Value)) +
+  geom_histogram(bins = 40, fill = "grey75", colour = "white") +
+  geom_vline(data = lines_df, aes(xintercept = est), linewidth = 0.8) +
+  geom_vline(data = lines_df, aes(xintercept = lo), linetype = "dashed") +
+  geom_vline(data = lines_df, aes(xintercept = hi), linetype = "dashed") +
+  facet_wrap(~ Coefficient, scales = "free") +
+  labs(title = "Bootstrap distributions of the slopes (10,000 resamples)",
+       x = "Coefficient value", y = "Count")
+fig5
+ggsave("output/bootstrap_hist.png", plot = fig5, width = 9, height = 4, dpi = 200)
+```
