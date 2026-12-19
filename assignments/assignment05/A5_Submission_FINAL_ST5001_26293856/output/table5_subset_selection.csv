@@ -1,0 +1,8 @@
+"Method","Variables","Criterion"
+"Best subset","Freq12 + Dollar12","min BIC"
+"Backward elimination","Freq12 + Dollar12","AIC"
+"Forward selection","Dollar12 + Freq12","AIC"
+"Stepwise, from full model","Freq12 + Dollar12","AIC"
+"Stepwise, from empty model","Dollar12 + Freq12","AIC"
+"Lasso (lambda.min)","Recency + Freq12 + Dollar12 + Freq24 + Card","CV, lambda = 2.37"
+"Lasso (lambda.1se)","Freq12 + Dollar12","CV 1-SE, lambda = 11.54"
