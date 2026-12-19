@@ -131,7 +131,7 @@ sapply(list(Backward = backward, Forward = forward,
 X <- model.matrix(Amount ~ ., data = clothing)[, -1]   # predictor matrix (no intercept)
 y <- clothing$Amount
 
-set.seed("26293856")                                   # reproducible cross-validation folds
+set.seed(26293856)                                   # reproducible cross-validation folds
 cv <- cv.glmnet(X, y, alpha = 1, nfolds = 10)          # alpha = 1 is the lasso
 c(lambda_min = cv$lambda.min, lambda_1se = cv$lambda.1se)
 coef(cv, s = "lambda.min")                             # best CV error
@@ -197,7 +197,7 @@ par(mfrow = c(2, 2)); plot(final); par(mfrow = c(1, 1))
 # Week 7 recipe: (1) bootstrap sample = same size n, drawn WITH replacement;
 # (2) calculate the statistic (here the lm coefficients); (3) repeat many times;
 # (4) 95% CI = 2.5th and 97.5th percentiles; SD of the bootstrap values = standard error.
-set.seed("26293856")                             # student ID, as required by the brief
+set.seed(26293856)                             # student ID, as required by the brief
 B <- 10000
 n <- nrow(clothing)
 
